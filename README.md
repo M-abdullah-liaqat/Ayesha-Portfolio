@@ -29,6 +29,27 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Cloudinary portfolio & client logos
+
+Portfolio images and client logos are discovered automatically on the server, so you never have to edit `app/page.tsx` when adding new work. Just upload files to the root of your Cloudinary account using sequential names:
+
+| What | Naming convention | Example |
+| --- | --- | --- |
+| Portfolio images | `email-<number>.jpg` | `email-1.jpg`, `email-2.jpg`, … |
+| Client logos | `logo-<number>.png` | `logo-1.png`, `logo-2.png`, … |
+
+- Logos are checked for `.png` first (transparent PNGs recommended), then `.webp`, `.jpg`, and `.jpeg`. Portfolio images check `.jpg` first, then `.jpeg`, `.png`, and `.webp`.
+- Numbering must be gap-free: discovery (`lib/cloudinary-assets.ts`) checks `1, 2, 3, …` in parallel batches and **stops at the first missing number**. To add more work, keep counting from the next number (e.g. if `email-53.jpg` is the last one, upload `email-54.jpg` next).
+- Results are cached for 5 minutes (`revalidate = 300` in `app/page.tsx`), so new uploads appear automatically within ~5 minutes — no redeploy needed.
+- The logo marquee is hidden automatically while no `logo-*` files exist.
+- Clicking any portfolio image opens a zoomable lightbox (scroll/pinch/buttons/double-click to zoom, drag to pan, arrow keys or swipe to browse, `Esc` to close).
+
+Required environment variable in `.env`:
+
+```bash
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+```
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

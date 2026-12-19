@@ -1,100 +1,80 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
-import Image from 'next/image'
-import React, { useEffect, useState } from "react";
+import { cloudinaryUrl, type CloudinaryAsset } from "@/lib/cloudinary";
 
-export const InfiniteMovingCards = ({
-  items,
-  direction = "left",
-  speed = "fast",
-  pauseOnHover = true,
-  className,
-}: {
-  items: {
-    href: string
-  }[];
+const SPEED_DURATION = {
+  fast: "22s",
+  normal: "40s",
+  slow: "70s",
+} as const;
+
+type LogoMarqueeProps = {
+  logos: CloudinaryAsset[];
   direction?: "left" | "right";
-  speed?: "fast" | "normal" | "slow";
+  speed?: keyof typeof SPEED_DURATION;
   pauseOnHover?: boolean;
   className?: string;
-}) => {
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const scrollerRef = React.useRef<HTMLUListElement>(null);
+};
 
-  useEffect(() => {
-    addAnimation();
-  }, []);
-  const [start, setStart] = useState(false);
-  function addAnimation() {
-    if (containerRef.current && scrollerRef.current) {
-      const scrollerContent = Array.from(scrollerRef.current.children);
+/**
+ * Seamless, CSS-only logo marquee. The list is rendered twice so translating
+ * the track by -50% loops without a visible jump. Logos come from Cloudinary
+ * (`logo-1.jpg`, `logo-2.jpg`, ...). Renders nothing until at least one logo
+ * exists, so there is never a strip of broken images.
+ */
+export function LogoMarquee({
+  logos,
+  direction = "left",
+  speed = "normal",
+  pauseOnHover = true,
+  className,
+}: LogoMarqueeProps) {
+  if (logos.length === 0) return null;
 
-      scrollerContent.forEach((item) => {
-        const duplicatedItem = item.cloneNode(true);
-        if (scrollerRef.current) {
-          scrollerRef.current.appendChild(duplicatedItem);
-        }
-      });
+  const style = {
+    "--animation-duration": SPEED_DURATION[speed],
+    animationDirection: direction === "left" ? "normal" : "reverse",
+  } as CSSProperties;
 
-      getDirection();
-      getSpeed();
-      setStart(true);
-    }
-  }
-  const getDirection = () => {
-    if (containerRef.current) {
-      if (direction === "left") {
-        containerRef.current.style.setProperty(
-          "--animation-direction",
-          "forwards",
-        );
-      } else {
-        containerRef.current.style.setProperty(
-          "--animation-direction",
-          "reverse",
-        );
-      }
-    }
-  };
-  const getSpeed = () => {
-    if (containerRef.current) {
-      if (speed === "fast") {
-        containerRef.current.style.setProperty("--animation-duration", "20s");
-      } else if (speed === "normal") {
-        containerRef.current.style.setProperty("--animation-duration", "40s");
-      } else {
-        containerRef.current.style.setProperty("--animation-duration", "80s");
-      }
-    }
-  };
   return (
     <div
-      ref={containerRef}
-      className={cn(
-        "scroller relative z-20 max-w-7xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_20%,white_80%,transparent)]",
-        className,
-      )}
+      className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_10%,white_90%,transparent)]"
+      aria-label="Client logos"
     >
-      <ul
-        ref={scrollerRef}
+      <div
         className={cn(
-          "flex w-max min-w-full shrink-0 flex-nowrap gap-4 py-4",
-          start && "animate-scroll",
+          "flex w-max animate-marquee",
           pauseOnHover && "hover:[animation-play-state:paused]",
+          "motion-reduce:[animation-play-state:paused]",
+          className,
         )}
+        style={style}
       >
-   {items.map((item, idx) => (
-          <Image
-            width={170}
-            height={1}
-            src={item.href}
-            alt={item.href}
-            className=" relative rounded-2xl  object-contain opacity-50"
-            key={item.href}
-          />
+        {(["original", "clone"] as const).map((group) => (
+          <ul
+            key={group}
+            aria-hidden={group === "clone" ? true : undefined}
+            className="flex shrink-0 items-center gap-10 pr-10 sm:gap-16 sm:pr-16"
+          >
+            {logos.map((logo) => (
+              <li key={`${group}-${logo.publicId}`} className="shrink-0">
+                <img
+                  src={cloudinaryUrl(logo.publicId, { height: 144 })}
+                  alt={group === "original" ? `Client logo ${logo.publicId}` : ""}
+                  width={logo.width && logo.height ? Math.round((144 * logo.width) / logo.height) : undefined}
+                  height={logo.height ? 144 : undefined}
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                  className="h-10 w-auto max-w-[150px] select-none object-contain opacity-80 transition-opacity duration-300 hover:opacity-100 sm:h-12 sm:max-w-[185px]"
+                />
+              </li>
+            ))}
+          </ul>
         ))}
-      </ul>
+      </div>
     </div>
   );
-};
+}

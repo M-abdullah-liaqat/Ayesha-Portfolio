@@ -119,11 +119,96 @@
   }
 }
 @theme inline {
+  --font-display: var(--font-anton);
+
+  --animate-marquee: marquee var(--animation-duration, 40s) linear infinite;
   --animate-scroll: scroll var(--animation-duration, 40s) var(--animation-direction, forwards) linear infinite;
- 
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
   @keyframes scroll {
     to {
       transform: translate(calc(-50% - 0.5rem));
     }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: #8a5a0b #0a0805;
+  }
+
+  ::selection {
+    background: #f7c84b;
+    color: #1a1205;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Hero headline ----------------------------------------------------------- */
+
+.headline-gold {
+  background-image: linear-gradient(
+    100deg,
+    #e8a82d 0%,
+    #f7c84b 22%,
+    #fff3c4 42%,
+    #f7c84b 58%,
+    #e8a82d 100%
+  );
+  background-size: 240% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: gold-sheen 5.5s ease-in-out infinite;
+}
+
+.headline-underline {
+  filter: drop-shadow(0 0 10px rgba(247, 200, 75, 0.35));
+}
+
+@keyframes gold-sheen {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Before hydration the words wait at opacity 0 so the GSAP intro never
+   flashes. Only opacity lives here on purpose: a CSS transform would be read
+   by GSAP as a base offset and push the masked words out of view. */
+@media (prefers-reduced-motion: no-preference) {
+  .headline-anim {
+    opacity: 0;
+  }
+
+  .headline-underline {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headline-gold {
+    animation: none;
   }
 }
